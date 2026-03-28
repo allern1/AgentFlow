@@ -94,9 +94,13 @@ class Tools:
     @staticmethod
     def run_read(path: str, limit: int = None) -> str:
         try:
-            lines = Tools.safe_path(path).read_text().splitlines()
+            # 修复：指定 utf-8 编码
+            content = Tools.safe_path(path).read_text(encoding='utf-8')
+            lines = content.splitlines()
+            
             if limit and limit < len(lines):
                 lines = lines[:limit] + [f"... ({len(lines) - limit} more)"]
+            
             return "\n".join(lines)[:50000]
         except Exception as e:
             return f"Error: {e}"
@@ -106,7 +110,8 @@ class Tools:
         try:
             fp = Tools.safe_path(path)
             fp.parent.mkdir(parents=True, exist_ok=True)
-            fp.write_text(content)
+            # 核心修复：强制指定 UTF-8 编码
+            fp.write_text(content, encoding='utf-8')
             return f"Wrote {len(content)} bytes"
         except Exception as e:
             return f"Error: {e}"
