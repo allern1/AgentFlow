@@ -1,19 +1,34 @@
-import os
-from Tools import Tools
+from tools import Tools
 from config import Config
-from SkillLoader import SkillLoader
+from skillLoader import SkillLoader
 
-from anthropic import Anthropic
-from dotenv import load_dotenv
+from model_scheduler import ModelScheduler
+from model_strategies import (
+    DeepSeekStrategy,
+    KimiStrategy,
+    MiniMaxStrategy,
+    GLMStrategy,
+    StepStarStrategy
+)
 
-load_dotenv(override=True)
 
-if os.getenv("ANTHROPIC_BASE_URL"):
-    os.environ.pop("ANTHROPIC_AUTH_TOKEN", None)
+# ===================== 1. 创建主Agent =====================
+agent = ModelScheduler()
 
-client = Anthropic(base_url=Config.ANTHROPIC_BASE_URL)
-MODEL = Config.MAIN_AGENT_MODEL
+# ===================== 1. 创建子Agent =====================
+sub_agent_scheduler = ModelScheduler()
 
+# 【设置子Agent用的模型】想换哪个就换哪个！
+sub_agent_scheduler.set_strategy(DeepSeekStrategy())
+
+# ===================== 2. 切换你想用的模型 =====================
+# 想用哪个就开哪个，注释掉其他
+
+agent.set_strategy(DeepSeekStrategy())
+# agent.set_strategy(KimiStrategy())
+# agent.set_strategy(MiniMaxStrategy())
+# agent.set_strategy(GLMStrategy())
+# agent.set_strategy(StepStarStrategy())
 
 skillLoader = SkillLoader(Config.SKILLS_DIR)
 
@@ -57,8 +72,8 @@ PARENT_TOOLS = [
 
 def agent_loop(messages: list):
     while True:
-        response = client.messages.create(
-            model=MODEL, system=SYSTEM, messages=messages,
+        response = agent.chat(
+            system=SYSTEM, messages=messages,
             tools=PARENT_TOOLS, max_tokens=Config.MAX_TOKENS,
         )
         messages.append({"role": "assistant", "content": response.content})
@@ -70,7 +85,7 @@ def agent_loop(messages: list):
                 if block.name == "task":
                     desc = block.input.get("description", "subtask")
                     print(f"> task ({desc}): {block.input['prompt'][:80]}")
-                    output = Tools.run_subagent(block.input["prompt"], client, Config.SUB_AGENT_MODEL)
+                    output = Tools.run_subagent(block.input["prompt"], sub_agent_scheduler)
                 else:
                     handler = Tools.TOOL_HANDLERS.get(block.name)
                     output = handler(**block.input) if handler else f"Unknown tool: {block.name}"
@@ -83,7 +98,7 @@ if __name__ == "__main__":
     history = []
     while True:
         try:
-            query = input("\033[36ms04 >> \033[0m")
+            query = input("\033[36m我是你的助手，有什么需要我帮忙的吗？ >> \033[0m")
         except (EOFError, KeyboardInterrupt):
             break
         if query.strip().lower() in ("q", "exit", ""):

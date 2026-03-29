@@ -1,8 +1,9 @@
 import os
 from config import Config
-from SkillLoader import SkillLoader
+from skillLoader import SkillLoader
 import subprocess
 from pathlib import Path
+from model_scheduler import ModelScheduler  # 导入模型调度器
 
 
 class Tools:
@@ -134,13 +135,12 @@ class Tools:
     @staticmethod
     def run_subagent(
             prompt: str, 
-            client,        # 由主Agent传入
-            model: str,    # 由主Agent传入
+            scheduler: ModelScheduler,        # 由主Agent传入
         ) -> str:
         sub_messages = [{"role": "user", "content": prompt}]  # fresh context
         for _ in range(30):  # safety limit
-            response = client.messages.create(
-                model=model, system=Tools.SUBAGENT_SYSTEM, messages=sub_messages,
+            response = scheduler.chat(
+                system=Tools.SUBAGENT_SYSTEM, messages=sub_messages,
                 tools=Tools.CHILD_TOOLS, max_tokens=Config.MAX_TOKENS,
             )
             sub_messages.append({"role": "assistant", "content": response.content})
