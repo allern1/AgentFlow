@@ -1,9 +1,10 @@
 # model_strategies.py
 from anthropic import Anthropic
 from config import Config
+from abc import ABC, abstractmethod
 
-
-class ModelStrategy:
+class ModelStrategy(ABC):
+    @abstractmethod
     def chat(self, system, messages, tools=None, max_tokens=None):
         raise NotImplementedError()
 
