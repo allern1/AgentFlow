@@ -1,4 +1,4 @@
-# AgentFlow - 智能代理工作流框架
+﻿# AgentFlow - 智能代理工作流框架
 
 
 AgentFlow 是一个基于 Anthropic Claude API 的智能代理工作流框架，采用主从代理架构设计，支持动态技能加载和多任务协同执行。
@@ -31,9 +31,10 @@ AgentFlow/
 ├── Tools.py              # 工具类实现
 ├── SkillLoader.py        # 技能加载器
 ├── requirements.txt      # Python依赖
-├── LICENSE              # MIT许可证
-├── .env.example         # 环境变量示例
-├── .gitignore          # Git忽略文件
+├── context_manager.py    # 上下文管理器
+├── LICENSE               # MIT许可证
+├── .env.example          # 环境变量示例
+├── .gitignore            # Git忽略文件
 │
 ├── skills/              # 技能目录
 │   ├── agent-builder/   # 代理构建技能
