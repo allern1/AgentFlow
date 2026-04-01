@@ -1,4 +1,3 @@
-import os
 from config import Config
 from skillLoader import SkillLoader
 import subprocess
