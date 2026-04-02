@@ -1,0 +1,6 @@
+digraph G {
+  rankdir=LR;
+  "1" [label="create demo file"];
+  "2" [label="read demo file"];
+  "1" -> "2";
+}

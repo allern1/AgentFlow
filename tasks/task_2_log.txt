@@ -1,0 +1,12 @@
+[模型调度器] 模型已切换至: DeepSeekStrategy
+## 测试结果总结
+
+**文件内容**: `hello.py` 包含一行代码：`print('Hello World')`
+
+**测试过程**:
+1. 使用 `python hello.py` 直接运行文件
+2. 使用 `python -c "import hello"` 导入模块运行
+
+**输出结果**: 两次运行都正确输出了 `Hello World`
+
+**验证结论**: `hello.py` 文件运行正常，输出正确。这是一个简单的Python程序，执行了基本的打印功能，符合预期行为。
