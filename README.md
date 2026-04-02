@@ -1,284 +1,132 @@
-﻿# AgentFlow - 智能代理工作流框架
+﻿## AgentFlow — 智能代理工作流框架
 
+AgentFlow 是一个轻量级、模块化的 Python 智能代理框架，采用“主代理（Planner）+ 调度引擎（Dispatch）+ 子代理（Worker）”的分层设计。主 Agent 负责规划与生成任务清单，调度引擎负责持久化与并发执行，子 Agent 在受控环境中运行工具并返回结果。
 
-AgentFlow 是一个基于 Anthropic Claude API 的智能代理工作流框架，采用主从代理架构设计，支持动态技能加载和多任务协同执行。
+本仓库的核心实现文件：
 
-## 📋 项目简介
+- [main_agent.py](main_agent.py) — 主 Agent（规划、解析 THINK/JSON、提交 `todo`）。
+- [dispatch_engine.py](dispatch_engine.py) — 调度引擎：持久化任务、调度并发执行、处理回调与重试。
+- [taskManager.py](taskManager.py) — 任务持久化与依赖图生成（JSON 文件存储每个任务）。
+- [background_tasks.py](background_tasks.py) — 后台任务执行器（subprocess 管理、回调与通知队列）。
+- [model_strategies.py](model_strategies.py) — 各模型策略与通用流式能力实现。
+- [model_scheduler.py](model_scheduler.py) — 策略调度封装（透传 stream 参数）。
+- [tools.py](tools.py) — 项目工具封装（文件/子进程/子智能体 helper）。
+- [context_manager.py](context_manager.py) — 上下文压缩与 token 预算管理。
+- [skillLoader.py](skillLoader.py) — 动态技能加载器（skills/ 目录）。
 
-AgentFlow 是一个模块化的AI代理框架，通过主代理（任务调度器）和子代理（任务执行器）的协作模式，实现复杂任务的分解与执行。框架支持文件操作、命令行执行、专业技能加载等核心功能，适用于自动化开发、文档处理、代码审查等多种场景。
-
-## ✨ 主要功能
-
-### 核心特性
-- **主从代理架构**：主代理负责任务分解与调度，子代理负责具体执行
-- **动态技能系统**：支持按需加载专业技能，扩展代理能力
-- **安全沙箱**：文件操作和命令执行均在受控环境中进行
-- **上下文隔离**：每个子代理拥有独立上下文，避免信息污染
-- **智能任务分解**：主代理自动将复杂任务分解为可执行的子任务
-
-### 工具能力
-- **文件操作**：读取、写入、编辑文件内容
-- **命令行执行**：在安全环境中执行Shell命令
-- **技能加载**：动态加载专业技能知识库
-- **任务调度**：创建和管理子代理执行任务
-
-## 📁 目录结构
-
+目录（简要）
 ```
-AgentFlow/
-├── agent.py              # 主代理入口文件
-├── config.py             # 配置文件
-├── Tools.py              # 工具类实现
-├── SkillLoader.py        # 技能加载器
-├── requirements.txt      # Python依赖
-├── context_manager.py    # 上下文管理器
-├── LICENSE               # MIT许可证
-├── .env.example          # 环境变量示例
-├── .gitignore            # Git忽略文件
-│
-├── skills/              # 技能目录
-│   ├── agent-builder/   # 代理构建技能
-│   │   ├── SKILL.md     # 技能定义文件
-│   │   ├── references/  # 参考文档
-│   │   └── scripts/     # 相关脚本
-│   ├── code-review/     # 代码审查技能
-│   ├── mcp-builder/     # MCP构建技能
-│   └── pdf/            # PDF处理技能
-│
-└── .venv/              # Python虚拟环境
+.
+├─ main_agent.py
+├─ dispatch_engine.py
+├─ taskManager.py
+├─ background_tasks.py
+├─ model_scheduler.py
+├─ model_strategies.py
+├─ tools.py
+├─ context_manager.py
+├─ skillLoader.py
+├─ skills/
+└─ tasks/    # 运行时产生的 task_*.json 与日志
 ```
 
-## 🚀 安装和使用方法
+## 快速开始
 
-### 环境要求
-- Python 3.8+
-- Anthropic API Key
-- Git（可选）
+1. 克隆仓库并进入目录
 
-### 安装步骤
-
-1. **克隆项目**
 ```bash
-git clone <repository-url>
+git clone <repo-url>
 cd AgentFlow
 ```
 
-2. **创建虚拟环境**
+2. 创建并激活虚拟环境
+
 ```bash
 python -m venv .venv
 # Windows
 .venv\Scripts\activate
-# Linux/Mac
+# macOS / Linux
 source .venv/bin/activate
 ```
 
-3. **安装依赖**
+3. 安装依赖
+
 ```bash
 pip install -r requirements.txt
 ```
 
-4. **配置环境变量**
-```bash
-# 复制示例配置文件
-copy .env.example .env
-# 编辑.env文件，添加你的API密钥
-```
+4. 配置（参考 `config.py` 与 `.env.example`）
 
-`.env` 文件配置示例：
+复制并编辑 `.env`，填写 Anthropic API Key 或其它模型 key：
+
 ```env
-ANTHROPIC_API_KEY=your_api_key_here
-MODEL_ID=claude-3-5-sonnet-20241022
-SUBAGENT_MODEL_ID=claude-3-5-sonnet-20241022
-ANTHROPIC_BASE_URL=  # 可选，用于本地部署
+ANTHROPIC_API_KEY=your_api_key
+# 子智能体可选不同 key / base_url 在 config.py 中配置
 ```
 
-5. **运行代理**
+5. 运行主 Agent
+
 ```bash
-python agent.py
+python main_agent.py
 ```
 
-### 使用示例
+在交互提示中提交自然语言请求，主 Agent 会输出 THINK（/THINK）和结构化依赖，随后将 `todo` 计划提交给调度引擎执行。
 
-启动后，你可以与代理进行交互：
+## 主要工作流说明
 
-```
-s04 >> 请帮我创建一个Python脚本，实现文件批量重命名功能
+- 主 Agent (`main_agent.py`)：仅负责“思考/规划/调用 `todo`”，鼓励模型在调用 `todo` 前输出 `[THINK]...[/THINK]` 并附带结构化 JSON 依赖（可选）。
+- 调度引擎 (`dispatch_engine.py`)：读取并持久化任务（`tasks/task_<id>.json`），根据 `blockedBy` 启动子 Agent 或 shell 命令（`bg:` 前缀），并在后台通过回调更新状态与重试。
+- 子 Agent / 后台任务：由 `background_tasks.py` 管理，支持回调通知、超时、输出截断与日志保存。
 
-> task (subtask): 分析需求并设计文件批量重命名脚本的结构...
-  (子代理执行过程...)
+示例计划片段（由主 Agent 提交的 `todo` items）示例：
 
-> task (subtask): 编写Python脚本实现文件重命名功能...
-  (子代理执行过程...)
-
-> task (subtask): 添加错误处理和用户友好的命令行界面...
-  (子代理执行过程...)
-
-任务完成！已创建文件批量重命名脚本，包含以下功能：
-1. 支持正则表达式匹配
-2. 批量重命名文件
-3. 预览模式
-4. 错误处理机制
+```json
+{
+  "items": [
+    {"id":1, "text":"bg:py:open('out.txt','w',encoding='utf-8').write('hi')", "status":"pending", "blockedBy":[]},
+    {"id":2, "text":"bg:py:print(open('out.txt',encoding='utf-8').read())", "status":"pending", "blockedBy":[1]}
+  ]
+}
 ```
 
-## 🔧 子Agent系统说明
+## 流式输出（实时 token）
 
-### 架构设计
+`model_strategies.py` 提供了基类的 `_stream_chat`，并在各策略中通过 `stream=True` 与 `stream_callback` 透传到 Anthropic 客户端。主 Agent 在交互时会把流式 token 实时打印到控制台，改善用户体验。
 
-AgentFlow 采用分层代理架构：
+## 常见命令与调试
 
-```
-┌─────────────────────────────────────────┐
-│           主代理 (Parent Agent)          │
-│  • 任务理解与分解                        │
-│  • 子代理调度                            │
-│  • 结果汇总                              │
-└───────────────┬─────────────────────────┘
-                │
-                ▼
-┌─────────────────────────────────────────┐
-│           子代理 (Sub Agent)             │
-│  • 具体任务执行                          │
-│  • 工具调用                              │
-│  • 技能加载                              │
-│  • 结果返回                              │
-└─────────────────────────────────────────┘
-```
+- 列出当前任务：查看 `tasks/` 目录或调用 `TaskManager.list_all()`。
+- 清理旧任务：删除 `tasks/task_*.json` 与 `tasks/task_*_log.txt`。
+- 查看后台任务状态：`background_tasks.BackgroundManager.check()`。
 
-### 工作流程
+## 开发与扩展
 
-1. **任务接收**：主代理接收用户请求
-2. **任务分析**：理解需求并分解为子任务
-3. **子代理创建**：为每个子任务创建独立的子代理
-4. **任务执行**：子代理使用工具和技能完成任务
-5. **结果汇总**：主代理收集并整合所有结果
-6. **最终输出**：向用户呈现完整解决方案
+- 添加技能：在 `skills/` 下创建新目录并添加 `SKILL.md`（参照现有技能目录结构）。
+- 添加工具：编辑 `tools.py` 增加新的 helper 函数并在子 Agent 中使用。
+- 调整子智能体策略：实现新的 `ModelStrategy` 子类并在 `model_scheduler.py` 中切换。
 
-### 工具系统
+## 注意事项与安全
 
-子代理可使用的工具包括：
+- 请勿将 `.env` 或敏感密钥提交到 Git。将 API key 存放在环境变量或受控配置中。
+- `bg:` 前缀允许执行 shell 或短 Python 片段；请谨慎使用并优先在受控工作目录中运行。
+- 子 Agent 的执行有超时与重试机制，但仍建议在生产时进一步约束可执行命令。
 
-| 工具名称 | 描述 | 参数 |
-|---------|------|------|
-| `bash` | 执行Shell命令 | `command`: 要执行的命令 |
-| `read_file` | 读取文件内容 | `path`: 文件路径, `limit`: 行数限制 |
-| `write_file` | 写入文件内容 | `path`: 文件路径, `content`: 内容 |
-| `edit_file` | 编辑文件内容 | `path`: 文件路径, `old_text`: 旧文本, `new_text`: 新文本 |
-| `load_skill` | 加载专业技能 | `name`: 技能名称 |
+## 贡献
 
-### 技能系统
+欢迎提交 Issue / PR。提 PR 前请保证：
 
-技能是预定义的专业知识模块，子代理可以按需加载：
-
-```python
-# 加载技能示例
-load_skill("agent-builder")  # 加载代理构建知识
-load_skill("code-review")    # 加载代码审查知识
-```
-
-## 📚 技能开发
-
-### 创建新技能
-
-1. 在 `skills/` 目录下创建新文件夹
-2. 创建 `SKILL.md` 文件，包含YAML头部和技能内容
-
-### 技能文件格式
-
-```markdown
----
-name: skill-name
-description: 技能描述
-tags: 标签1,标签2
----
-
-# 技能标题
-
-技能详细内容...
-
-## 使用场景
-- 场景1
-- 场景2
-
-## 最佳实践
-1. 实践1
-2. 实践2
-```
-
-## ⚙️ 配置说明
-
-### 主要配置项
-
-| 配置项 | 描述 | 默认值 |
-|--------|------|--------|
-| `ANTHROPIC_API_KEY` | Anthropic API密钥 | 必填 |
-| `MODEL_ID` | 主代理模型 | `claude-3-5-sonnet-20241022` |
-| `SUBAGENT_MODEL_ID` | 子代理模型 | 同主代理模型 |
-| `ANTHROPIC_BASE_URL` | 自定义API端点 | 空 |
-| `MAX_TOKENS` | 最大token数 | `8000` |
-| `SUBAGENT_MAX_STEPS` | 子代理最大步骤数 | `30` |
-| `BASH_TIMEOUT` | Bash命令超时时间 | `120`秒 |
-
-### 安全配置
-
-- 文件操作限制在工作目录内
-- 危险命令自动拦截（如 `rm -rf /`, `sudo` 等）
-- 命令执行超时保护
-- 路径解析安全检查
-
-## 🔒 安全注意事项
-
-1. **API密钥安全**：不要将 `.env` 文件提交到版本控制
-2. **命令执行**：框架会拦截危险命令，但仍需谨慎
-3. **文件访问**：代理只能访问工作目录内的文件
-4. **资源限制**：设置了执行步骤和超时限制
-
-## 📄 许可证信息
-
-本项目采用 MIT 许可证 - 查看 [LICENSE](LICENSE) 文件了解详情。
-
-## 🤝 贡献指南
-
-欢迎提交Issue和Pull Request！贡献前请：
-
-1. Fork 项目
-2. 创建功能分支
-3. 提交更改
-4. 推送到分支
-5. 创建Pull Request
-
-## 📞 支持与反馈
-
-如有问题或建议，请：
-- 查看现有Issue
-- 创建新的Issue
-- 提供详细的复现步骤和环境信息
-
-## 🎯 应用场景
-
-### 开发自动化
-- 代码生成与重构
-- 文档自动生成
-- 测试用例编写
-- 代码审查
-
-### 文档处理
-- PDF内容提取
-- 文档格式转换
-- 批量文件处理
-- 内容分析
-
-### 系统管理
-- 脚本编写
-- 配置管理
-- 日志分析
-- 自动化部署
-
-### 研究与分析
-- 数据收集
-- 报告生成
-- 文献分析
-- 实验设计
+1. 代码通过基本静态检查并保留项目风格
+2. 提供可复现的测试或复现步骤
 
 ---
 
-**AgentFlow - 让AI代理协同工作，释放无限可能**
+更多实现细节请查看核心文件：
+
+- [main_agent.py](main_agent.py)
+- [dispatch_engine.py](dispatch_engine.py)
+- [taskManager.py](taskManager.py)
+- [background_tasks.py](background_tasks.py)
+- [model_strategies.py](model_strategies.py)
+- [model_scheduler.py](model_scheduler.py)
+
+**AgentFlow — 将规划与执行解耦，便于可控的自动化与协作式 AI 工作流**

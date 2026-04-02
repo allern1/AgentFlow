@@ -152,7 +152,7 @@ class MainAgent:
                         try:
                             import json as _json
                             json_deps = _json.loads(m_json.group(1))
-                            print("\n🧠 依赖分析（结构化 JSON）：\n" + _json.dumps(json_deps, ensure_ascii=False, indent=2) + "\n")
+                            print("\n 依赖分析（结构化 JSON）：\n" + _json.dumps(json_deps, ensure_ascii=False, indent=2) + "\n")
                             # 应用结构化依赖到 plan
                             try:
                                 self._apply_structured_dependencies(plan, json_deps)
@@ -165,14 +165,14 @@ class MainAgent:
                     think_match = re.search(r"\[THINK\](.*?)\[/THINK\]", assistant_text, re.DOTALL)
                     if think_match and not json_deps:
                         think_text = think_match.group(1).strip()
-                        print("\n🧠 思考过程：\n" + think_text + "\n")
+                        print("\n 思考过程：\n" + think_text + "\n")
                         try:
                             self._infer_and_apply_dependencies(plan, think_text)
                         except Exception:
                             pass
 
                     # 把计划提交给 DispatchEngine（负责持久化与后台执行）
-                    print("📋 Plan submitted, executing tasks...")
+                    print(" Plan submitted, executing tasks...")
                     summary = self.dispatcher.dispatch_plan(plan)
                     # 立即显示计划清单，便于用户看到任务明细
                     print("> todo")
